@@ -7,16 +7,21 @@ pipeline {
     stages {
         stage('Build') {
             steps {
-                sh 'mvn package'
+                echo "Start build ${jobName}"
+                sh 'mvn -B package -DskipTests'
+                stash includes: 'target/*.war', name: 'war_file'
             }
         }
         stage('Integration Test') {
             parallel {
                 stage('Running Application') {
+                    agent any
                     options {
                         timeout(time: 60, unit: 'SECONDS')
                     }
                     steps {
+                        echo "Start app"
+                        unstash 'war_file'
                         script {
                             try {
                                 dir("target") {
@@ -32,7 +37,8 @@ pipeline {
                 stage('Running Test') {
                     steps {
                         sleep 30
-                        sh 'mvn -Dtest=RestIT test'
+                        echo "Start test"
+                        sh 'mvn -B test -Dtest=RestIT'
                     }
                 }
             }
